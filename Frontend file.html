@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech Improvement System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .level-selector {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .level-selector h3 {
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .level-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .level-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .level-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .level-btn.active {
+            background: #ff6b6b;
+            box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            cursor: pointer;
+            border-radius: 25px 25px 0 0;
+            margin: 0 5px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #333;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .record-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .record-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4);
+        }
+
+        .record-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .recording-indicator {
+            display: none;
+            color: #ff6b6b;
+            font-weight: 600;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .file-input {
+            margin-bottom: 20px;
+        }
+
+        .file-input input[type="file"] {
+            display: none;
+        }
+
+        .file-input label {
+            display: inline-block;
+            padding: 12px 25px;
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .file-input label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(78,205,196,0.4);
+        }
+
+        .text-input {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: #4ecdc4;
+            box-shadow: 0 0 0 3px rgba(78,205,196,0.1);
+        }
+
+        .analyze-btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 20px auto;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #4ecdc4;
+        }
+
+        .result-card h4 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .result-card p {
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .transcription {
+            background: #e6fffa;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #38b2ac;
+            margin-bottom: 20px;
+        }
+
+        .feedback-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .feedback-icon {
+            font-size: 1.2rem;
+        }
+
+        .score {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        .exercise-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .exercise-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #ff6b6b;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4ecdc4;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .tab-content {
+                padding: 20px;
+            }
+            
+            .audio-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎤 Speech Improvement System</h1>
+            <p>Enhance your speaking skills with AI-powered feedback and analysis</p>
+        </div>
+
+        <div class="level-selector">
+            <h3>Select Your Level</h3>
+            <div class="level-buttons">
+                <button class="level-btn active" data-level="beginner">🌱 Beginner</button>
+                <button class="level-btn" data-level="intermediate">🌿 Intermediate</button>
+                <button class="level-btn" data-level="advanced">🌳 Advanced</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="audio">🎙️ Audio Analysis</button>
+            <button class="tab-btn" data-tab="text">✍️ Text Analysis</button>
+            <button class="tab-btn" data-tab="exercises">📚 Practice Exercises</button>
+        </div>
+
+        <div class="tab-content active" id="audio-tab">
+            <div class="input-section">
+                <h3>Record or Upload Audio</h3>
+                <div class="audio-controls">
+                    <button class="record-btn" id="recordBtn">
+                        🎤 Start Recording
+                    </button>
+                    <div class="recording-indicator" id="recordingIndicator">
+                        🔴 Recording...
+                    </div>
+                </div>
+                
+                <div class="file-input">
+                    <label for="audioFile">📁 Upload Audio File</label>
+                    <input type="file" id="audioFile" accept="audio/*">
+                </div>
+                
+                <audio id="audioPlayback" controls style="width: 100%; margin-top: 10px; display: none;"></audio>
+            </div>
+
+            <button class="analyze-btn" id="analyzeAudioBtn">🔍 Analyze Speech</button>
+
+            <div class="loading" id="audioLoading">
+                <div class="spinner"></div>
+                <p>Analyzing your speech...</p>
+            </div>
+
+            <div class="results" id="audioResults"></div>
+        </div>
+
+        <div class="tab-content" id="text-tab">
+            <div class="input-section">
+                <h3>Enter Your Text</h3>
+                <textarea class="text-input" id="textInput" placeholder="Type or paste your text here for analysis..."></textarea>
+            </div>
+
+            <button class="analyze-btn" id="analyzeTextBtn">🔍 Analyze Text</button>
+
+            <div class="loading" id="textLoading">
+                <div class="spinner"></div>
+                <p>Analyzing your text...</p>
+            </div>
+
+            <div class="results" id="textResults"></div>
+        </div>
+
+        <div class="tab-content" id="exercises-tab">
+            <div class="input-section">
+                <h3>Practice Exercises</h3>
+                <p>Improve your skills with these level-appropriate exercises:</p>
+            </div>
+
+            <div id="exercisesList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentLevel = 'beginner';
+        let isRecording = false;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            setupEventListeners();
+            loadExercises();
+        }
+
+        function setupEventListeners() {
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tabName = this.dataset.tab;
+                    switchTab(tabName);
+                });
+            });
+
+            // Level switching
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const level = this.dataset.level;
+                    setLevel(level);
+                });
+            });
+
+            // Audio recording
+            document.getElementById('recordBtn').addEventListener('click', toggleRecording);
+            document.getElementById('audioFile').addEventListener('change', handleAudioUpload);
+            document.getElementById('analyzeAudioBtn').addEventListener('click', analyzeAudio);
+
+            // Text analysis
+            document.getElementById('analyzeTextBtn').addEventListener('click', analyzeText);
+        }
+
+        function switchTab(tabName) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+
+            // Load exercises if exercises tab is selected
+            if (tabName === 'exercises') {
+                loadExercises();
+            }
+        }
+
+        function setLevel(level) {
+            currentLevel = level;
+            
+            // Update level buttons
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-level="${level}"]`).classList.add('active');
+            
+            // Reload exercises with new level
+            loadExercises();
+        }
+
+        async function toggleRecording() {
+            const recordBtn = document.getElementById('recordBtn');
+            const recordingIndicator = document.getElementById('recordingIndicator');
+
+            if (!isRecording) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    audioChunks = [];
+
+                    mediaRecorder.ondataavailable = event => {
+                        audioChunks.push(event.data);
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        const audioPlayback = document.getElementById('audioPlayback');
+                        audioPlayback.src = audioUrl;
+                        audioPlayback.style.display = 'block';
+                        
+                        // Store the blob for analysis
+                        window.currentAudioBlob = audioBlob;
+                    };
+
+                    mediaRecorder.start();
+                    isRecording = true;
+                    recordBtn.textContent = '⏹️ Stop Recording';
+                    recordBtn.style.background = 'linear-gradient(45deg, #ff4757, #ff6b6b)';
+                    recordingIndicator.style.display = 'block';
+
+                } catch (error) {
+                    console.error('Error accessing microphone:', error);
+                    alert('Could not access microphone. Please check permissions.');
+                }
+            } else {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+                recordBtn.textContent = '🎤 Start Recording';
+                recordBtn.style.background = 'linear-gradient(45deg, #ff6b6b, #ff8e8e)';
+                recordingIndicator.style.display = 'none';
+            }
+        }
+
+        function handleAudioUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const audioUrl = URL.createObjectURL(file);
+                const audioPlayback = document.getElementById('audioPlayback');
+                audioPlayback.src = audioUrl;
+                audioPlayback.style.display = 'block';
+                
+                // Store the file for analysis
+                window.currentAudioBlob = file;
+            }
+        }
+
+        async function analyzeAudio() {
+            const audioBlob = window.currentAudioBlob;
+            if (!audioBlob) {
+                alert('Please record or upload audio first.');
+                return;
+            }
+
+            const loading = document.getElementById('audioLoading');
+            const results = document.getElementById('audioResults');
+            
+            loading.classList.add('show');
+            results.innerHTML = '';
+
+            try {
+                // Simulate audio analysis (in real implementation, this would call your backend)
+                const mockTranscription = await simulateAudioTranscription(audioBlob);
+                const analysis = analyzeTextContent(mockTranscription);
+                
+                displayAudioResults(mockTranscription, analysis);
+            } catch (error) {
+                console.error('Error analyzing audio:', error);
+                results.innerHTML = '<div class="result-card"><h4>Error</h4><p>Could not analyze audio. Please try again.</p></div>';
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        async function simulateAudioTranscription(audioBlob) {
+            // Simulate transcription delay
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Mock transcription results based on level
+            const mockTranscriptions = {
+                beginner: "Hello, my name is John. I like to read books and play games. Today is a good day.",
+                intermediate: "I believe that education is the key to success. It opens doors to new opportunities and helps us grow as individuals.",
+                advanced: "The intersection of technology and human creativity presents fascinating possibilities for innovation. We must carefully consider the ethical implications of artificial intelligence while embracing its potential benefits."
+            };
+            
+            return mockTranscriptions[currentLevel] || mockTranscriptions.beginner;
+        }
+
+        function analyzeText() {
+            const textInput = document.getElementById('textInput');
+            const text = textInput.value.trim();
+            
+            if (!text) {
+                alert('Please enter some text to analyze.');
+                return;
+            }
+
+            const loading = document.getElementById('textLoading');
+            const results = document.getElementById('textResults');
+            
+            loading.classList.add('show');
+            results.innerHTML = '';
+
+            // Simulate analysis delay
+            setTimeout(() => {
+                const analysis = analyzeTextContent(text);
+                displayTextResults(text, analysis);
+                loading.classList.remove('show');
+            }, 1500);
+        }
+
+        function analyzeTextContent(text) {
+            const words = text.split(/\s+/).filter(word => word.length > 0);
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            const fillerWords = ['um', 'uh', 'er', 'ah', 'like', 'you know', 'so', 'well'];
+            
+            // Basic analysis
+            const wordCount = words.length;
+            const sentenceCount = sentences.length;
+            const avgWordsPerSentence = wordCount / sentenceCount || 0;
+            const avgWordLength = words.reduce((sum, word) => sum + word.length, 0) / wordCount || 0;
+            
+            // Filler word count
+            const fillerCount = words.filter(word => 
+                fillerWords.includes(word.toLowerCase().replace(/[^\w]/g, ''))
+            ).length;
+            
+            // Vocabulary diversity
+            const uniqueWords = new Set(words.map(word => word.toLowerCase()));
+            const vocabularyDiversity = (uniqueWords.size / wordCount) * 100;
+            
+            // Grammar score (simplified)
+            const grammarScore = Math.max(0, 100 - (fillerCount * 5) - (avgWordsPerSentence < 5 ? 20 : 0));
+            
+            // Complexity level
+            let complexityLevel = 'Basic';
+            if (avgWordLength > 5 && avgWordsPerSentence > 10) {
+                complexityLevel = 'Advanced';
+            } else if (avgWordLength > 4 && avgWordsPerSentence > 7) {
+                complexityLevel = 'Intermediate';
+            }
+
+            return {
+                wordCount,
+                sentenceCount,
+                avgWordsPerSentence: Math.round(avgWordsPerSentence * 10) / 10,
+                avgWordLength: Math.round(avgWordLength * 10) / 10,
+                fillerCount,
+                vocabularyDiversity: Math.round(vocabularyDiversity * 10) / 10,
+                grammarScore: Math.round(grammarScore),
+                complexityLevel
+            };
+        }
+
+        function displayAudioResults(transcription, analysis) {
+            const results = document.getElementById('audioResults');
+            results.innerHTML = `
+                <div class="transcription">
+                    <h4>📝 Transcription</h4>
+                    <p>${transcription}</p>
+                </div>
+                ${generateResultsHTML(analysis, true)}
+            `;
+        }
+
+        function displayTextResults(text, analysis) {
+            const results = document.getElementById('textResults');
+            results.innerHTML = generateResultsHTML(analysis, false);
+        }
+
+        function generateResultsHTML(analysis, isAudio) {
+            const speakingRate = isAudio ? Math.round((analysis.wordCount / 10) * 60) : 'N/A';
+            
+            return `
+                <div class="result-card">
+                    <h4>📊 Overall Analysis</h4>
+                    <div class="feedback-item">
+                        <span class="feedback-icon">📝</span>
+                        <span>Word Count: <strong>${analysis.wordCount}</strong></span>
+                    </div>
+                    <div class="feedback-item">
+                        <span class="feedback-icon">📏</span>
+                        <span>Sentences: <strong>${analysis.sentenceCount}</strong></span>
+                    </div>
+                    <div class="feedback-item">
+                        <span class="feedback-icon">⚡</span>
+                        <span>Avg Words/Sentence: <strong>${analysis.avgWordsPerSentence}</strong></span>
+                    </div>
+                    ${isAudio ? `
+                    <div class="feedback-item">
+                        <span class="feedback-icon">🎯</span>
+                        <span>Speaking Rate: <strong>${speakingRate} WPM</strong></span>
+                    </div>
+                    ` : ''}
+                </div>
+
+                <div class="result-card">
+                    <h4>📈 Fluency Score</h4>
+                    <div class="score">${analysis.grammarScore}/100</div>
+                    <div class="feedback-item">
+                        <span class="feedback-icon">${analysis.fillerCount <= 2 ? '✅' : '⚠️'}</span>
+                        <span>Filler Words: <strong>${analysis.fillerCount}</strong></span>
+                    </div>
+                    <div class="feedback-item">
+                        <span class="feedback-icon">${analysis.vocabularyDiversity >= 70 ? '🌟' : '📚'}</span>
+                        <span>Vocabulary Diversity: <strong>${analysis.vocabularyDiversity}%</strong></span>
+                    </div>
+                </div>
+
+                <div class="result-card">
+                    <h4>💡 Feedback & Suggestions</h4>
+                    ${generateFeedback(analysis)}
+                </div>
+            `;
+        }
+
+        function generateFeedback(analysis) {
+            const feedback = [];
+            
+            if (analysis.grammarScore >= 90) {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">✨</span><span>Excellent grammar and fluency!</span></div>');
+            } else if (analysis.grammarScore >= 70) {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">👍</span><span>Good job! Minor improvements needed.</span></div>');
+            } else {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">📝</span><span>Focus on reducing filler words and improving sentence structure.</span></div>');
+            }
+            
+            if (analysis.fillerCount > 3) {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">⚠️</span><span>Try to pause instead of using filler words like "um" and "uh".</span></div>');
+            }
+            
+            if (analysis.vocabularyDiversity < 60) {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">📚</span><span>Work on using more varied vocabulary.</span></div>');
+            }
+            
+            if (analysis.avgWordsPerSentence < 6) {
+                feedback.push('<div class="feedback-item"><span class="feedback-icon">🔗</span><span>Try to create longer, more complex sentences.</span></div>');
+            }
+            
+            // Level-specific advice
+            const levelAdvice = {
+                beginner: "Focus on clear pronunciation and basic sentence structure.",
+                intermediate: "Work on reducing hesitations and improving grammar accuracy.",
+                advanced: "Polish your delivery and work on advanced speaking techniques."
+            };
+            
+            feedback.push(`<div class="feedback-item"><span class="feedback-icon">🎯</span><span><strong>${currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)} Level:</strong> ${levelAdvice[currentLevel]}</span></div>`);
+            
+            return feedback.join('');
+        }
+
+        function loadExercises() {
+            const exercisesList = document.getElementById('exercisesList');
+            
+            const exercises = {
+                beginner: [
+                    "Describe your daily routine using simple sentences.",
+                    "Tell me about your favorite hobby in 30 seconds.",
+                    "Practice saying: 'The quick brown fox jumps over the lazy dog' clearly.",
+                    "Count from 1 to 20 with clear pronunciation.",
+                    "Introduce yourself to someone new.",
+                    "Describe your family members."
+                ],
+                intermediate: [
+                    "Explain a recent news event in your own words.",
+                    "Describe a complex process step by step.",
+                    "Give your opinion on a topic and support it with reasons.",
+                    "Tell a story with a beginning, middle, and end.",
+                    "Compare and contrast two different things.",
+                    "Explain how to solve a problem."
+                ],
+                advanced: [
+                    "Present a persuasive argument on a controversial topic.",
+                    "Deliver an impromptu speech on a random topic for 2 minutes.",
+                    "Practice tongue twisters to improve articulation.",
+                    "Simulate a job interview scenario.",
+                    "Debate both sides of an issue.",
+                    "Give a technical presentation on your field of expertise."
+                ]
+            };
+
+            const currentExercises = exercises[currentLevel] || exercises.beginner;
+            
+            exercisesList.innerHTML = `
+                <ul class="exercise-list">
+                    ${currentExercises.map((exercise, index) => 
+                        `<li class="exercise-item">
+                            <strong>Exercise ${index + 1}:</strong> ${exercise}
+                        </li>`
+                    ).join('')}
+                </ul>
+            `;
+        }
+    </script>
+</body>
+</html>
